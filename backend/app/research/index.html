@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Research · CoreNews</title>
+  <link rel="stylesheet" href="./assets/research.css">
+  <script src="./assets/research.js" type="module"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap masthead">
+      <img src="./assets/corenews.svg" alt="CoreNews" width="136" height="26">
+      <span>Follow the evidence.</span>
+    </div>
+  </header>
+  <main>
+    <section class="search-section" aria-labelledby="research-title">
+      <div class="wrap">
+        <h1 id="research-title">Research</h1>
+        <p>Find public records and news coverage. Trace each result to its source.</p>
+        <form id="search-form" action="./" method="get">
+          <label for="source-mode">Source</label>
+          <select id="source-mode" name="source">
+            <option value="workbench">Search across sources</option>
+            <option value="crtsh" selected>Domain certificates · crt.sh</option>
+            <option value="edgar">Company filings · SEC EDGAR</option>
+            <option value="gdelt">News coverage · GDELT</option>
+            <option value="cisa">Remediation advisories · CISA KEV</option>
+            <option value="gleif">Organization registry · GLEIF</option>
+            <option value="rdap">Domain registration · RDAP</option>
+            <option value="compare">Compare sources</option>
+          </select>
+          <div id="single-query">
+          <label for="domain" id="query-label">Domain</label>
+          <div class="search-controls">
+            <input id="domain" name="q" type="search" required maxlength="253"
+              placeholder="example.org" spellcheck="false" autocapitalize="none" autocomplete="off">
+          </div>
+          <div id="workbench-options" hidden>
+            <label for="research-intent">Search as</label>
+            <select id="research-intent" name="intent">
+              <option value="auto">Detect from query</option>
+              <option value="domain">Domain</option>
+              <option value="organization">Organization</option>
+              <option value="advisory">CVE identifier</option>
+              <option value="earthquake">Earthquake</option>
+              <option value="topic">News topic</option>
+            </select>
+          </div>
+          </div>
+          <fieldset id="comparison" hidden>
+            <legend>Enter at least one search</legend>
+            <label for="compare-crtsh">Domain for crt.sh</label>
+            <input id="compare-crtsh" maxlength="253" placeholder="example.org">
+            <label for="compare-edgar">Ticker or CIK for SEC EDGAR</label>
+            <input id="compare-edgar" maxlength="253" placeholder="AAPL">
+            <label for="compare-gdelt">Topic for GDELT</label>
+            <input id="compare-gdelt" maxlength="120" placeholder="port strike">
+            <label for="compare-cisa">CVE identifier for CISA KEV</label>
+            <input id="compare-cisa" maxlength="21" placeholder="CVE-2024-1234">
+            <label for="compare-gleif">Legal name or LEI for GLEIF</label>
+            <input id="compare-gleif" maxlength="160" placeholder="Apple Inc.">
+            <label for="compare-rdap">Domain for registry RDAP</label>
+            <input id="compare-rdap" maxlength="253" placeholder="example.org">
+          </fieldset>
+          <button class="primary" id="start-search" type="submit">Search</button>
+        </form>
+        <section class="case-tools" aria-labelledby="workspace-title">
+          <h2 id="workspace-title">Case workspace</h2>
+          <form id="workspace-form">
+            <label for="workspace-key">Workspace key</label>
+            <div class="search-controls">
+              <input id="workspace-key" type="password" required maxlength="512" autocomplete="off">
+              <button class="secondary" type="submit">Open workspace</button>
+            </div>
+          </form>
+          <div id="case-controls" hidden>
+            <details class="source-catalog">
+              <summary>Source catalog</summary>
+              <ul id="source-catalog"></ul>
+            </details>
+            <form id="new-case">
+              <label for="case-title">New case name</label>
+              <div class="search-controls">
+                <input id="case-title" required maxlength="160">
+                <button class="secondary" type="submit">Create case</button>
+              </div>
+            </form>
+            <label for="active-case">Active case</label>
+            <div class="case-actions">
+              <select id="active-case"></select>
+              <button class="secondary" id="view-case" type="button" disabled>View saved evidence</button>
+              <button class="secondary" id="open-case-report" type="button" disabled>Findings and report</button>
+              <button class="secondary" id="open-case-activity" type="button" disabled>Case activity</button>
+              <button class="secondary" id="open-case-watches" type="button" disabled>Watches and alerts</button>
+              <button class="secondary" id="open-investigations" type="button" disabled>Saved investigations</button>
+              <button class="secondary" id="view-workspace" type="button">Browse workspace evidence</button>
+              <button class="secondary" id="open-earthquake-map" type="button">Earthquake map</button>
+              <button class="secondary" id="open-ofac-screening" type="button">Organization screening</button>
+              <button class="secondary" id="close-workspace" type="button">Close workspace</button>
+            </div>
+          </div>
+          <p id="workspace-status" role="status"></p>
+        </section>
+      </div>
+    </section>
+    <div class="wrap workspace">
+      <section class="listing" aria-labelledby="results-title">
+        <div class="results-header">
+          <h2 id="results-title" tabindex="-1">Search results</h2>
+          <p id="status" role="status"></p>
+        </div>
+        <div id="error" class="notice" hidden>
+          <p id="error-message" role="alert"></p>
+          <button id="retry" class="secondary" type="button" hidden>Retry search</button>
+        </div>
+        <p id="source-notice" class="notice" role="status" hidden></p>
+        <section id="workbench-summary" aria-labelledby="research-insights-title" hidden>
+          <div class="case-actions">
+            <button id="save-investigation" class="secondary" type="button">Save search to case</button>
+            <span id="save-investigation-status" role="status"></span>
+          </div>
+          <details id="research-coverage">
+            <summary id="research-coverage-label">Source coverage</summary>
+            <ul id="research-source-status"></ul>
+          </details>
+          <div id="research-insights">
+            <h3 id="research-insights-title">What stands out</h3>
+            <ul id="research-insight-list"></ul>
+          </div>
+        </section>
+        <div id="filter-tools" hidden>
+          <div>
+          <label for="filter-source">Filter by source</label>
+          <select id="filter-source">
+            <option value="">All sources</option>
+            <option value="crt.sh">crt.sh</option>
+            <option value="SEC EDGAR">SEC EDGAR</option>
+            <option value="GDELT">GDELT</option>
+            <option value="USGS Earthquakes">USGS Earthquakes</option>
+            <option value="OFAC SDN">OFAC SDN</option>
+            <option value="CISA KEV">CISA KEV</option>
+            <option value="GLEIF">GLEIF</option>
+            <option value="Registry RDAP">Registry RDAP</option>
+          </select>
+          </div>
+          <div>
+            <label for="filter-from">Source date from</label>
+            <input id="filter-from" type="date">
+          </div>
+          <div>
+            <label for="filter-through">Source date through</label>
+            <input id="filter-through" type="date">
+          </div>
+          <div>
+            <label for="sort-results">Sort</label>
+            <select id="sort-results">
+              <option value="source">Source order</option>
+              <option value="newest">Newest source date</option>
+            </select>
+          </div>
+        </div>
+        <div id="results" aria-busy="false">
+          <p id="empty" class="empty">Enter a domain to look up its certificate records.</p>
+          <ul id="records"></ul>
+        </div>
+      </section>
+      <aside id="detail" aria-labelledby="detail-title" hidden>
+        <div class="detail-header">
+          <span id="record-kind">Record</span>
+          <button id="back" class="secondary" type="button">Back to results</button>
+        </div>
+        <h2 id="detail-title" tabindex="-1"></h2>
+        <p id="attribution"></p>
+        <a id="original" class="original" target="_blank" rel="noopener noreferrer">View original record</a>
+        <dl id="provenance"></dl>
+        <h3>What this record shows</h3>
+        <p id="record-shows"></p>
+        <ul id="names" aria-label="Names on the certificate"></ul>
+        <h3>What remains open</h3>
+        <p id="record-limits"></p>
+        <div class="case-actions">
+          <button class="secondary" id="copy-citation" type="button">Copy citation</button>
+          <button class="primary" id="save-record" type="button" hidden>Save to case</button>
+          <button class="secondary" id="verify-record" type="button" hidden>Verify snapshot</button>
+          <button class="secondary" id="review-screening-record" type="button" hidden>Review organization identity</button>
+          <button class="secondary" id="entity-timeline" type="button" hidden>View entity timeline</button>
+        </div>
+        <p id="record-status" role="status"></p>
+        <textarea id="citation-text" aria-label="Citation text" rows="4" readonly hidden></textarea>
+      </aside>
+    </div>
+    <noscript><p class="wrap">Enable JavaScript to search certificate records.</p></noscript>
+  </main>
+  <dialog id="case-report-dialog" aria-labelledby="report-dialog-title">
+    <header class="report-toolbar">
+      <h2 id="report-dialog-title">Case findings and report</h2>
+      <form method="dialog"><button class="secondary">Close report</button></form>
+    </header>
+    <div class="report-controls">
+      <p id="report-status" role="status"></p>
+      <div class="case-actions">
+        <button class="secondary" id="report-refresh" type="button">Refresh report</button>
+        <button class="secondary" id="report-json" type="button" disabled>Download JSON</button>
+        <button class="secondary" id="report-csv" type="button" disabled>Download evidence CSV</button>
+        <button class="primary" id="report-print" type="button" disabled>Print or save PDF</button>
+      </div>
+      <form id="finding-form" hidden>
+        <h3 id="finding-form-title">Add a finding or question</h3>
+        <label for="finding-kind">Entry type</label>
+        <select id="finding-kind">
+          <option value="finding">Finding</option>
+          <option value="question">Open question</option>
+        </select>
+        <label for="finding-body">Entry text</label>
+        <textarea id="finding-body" rows="4" maxlength="5000" required></textarea>
+        <fieldset>
+          <legend>Cite saved evidence</legend>
+          <p id="finding-no-evidence" hidden>Save records to this case to cite them here.</p>
+          <div id="finding-citations"></div>
+        </fieldset>
+        <div class="case-actions">
+          <button class="primary" id="finding-save" type="submit">Save entry</button>
+          <button class="secondary" id="finding-cancel" type="button" hidden>Cancel edit</button>
+        </div>
+      </form>
+    </div>
+    <article id="report-document" class="report-document" aria-label="Report preview"></article>
+  </dialog>
+  <dialog id="case-watch-dialog" class="case-dialog" aria-labelledby="watch-dialog-title">
+    <header class="report-toolbar">
+      <h2 id="watch-dialog-title">Case watches and alerts</h2>
+      <form method="dialog"><button class="secondary">Close watches</button></form>
+    </header>
+    <div class="report-controls">
+      <p id="watch-status" role="status"></p>
+      <button class="secondary" id="watch-refresh" type="button">Refresh watches</button>
+      <form id="new-watch" hidden>
+        <label for="watch-source">Source</label><select id="watch-source"></select>
+        <label for="watch-query" id="watch-query-label">SEC CIK</label>
+        <input id="watch-query" maxlength="120" required>
+        <label for="watch-interval">Check interval</label>
+        <select id="watch-interval">
+          <option value="1440">Daily</option><option value="360">Every six hours</option><option value="60">Hourly</option>
+        </select>
+        <button class="primary" type="submit">Create watch</button>
+      </form>
+      <h3>Scheduled checks</h3>
+      <ul id="watch-list"></ul>
+      <h3>Recent alerts</h3>
+      <ul id="watch-alerts"></ul>
+    </div>
+  </dialog>
+  <dialog id="earthquake-dialog" class="case-dialog" aria-labelledby="earthquake-title">
+    <header class="report-toolbar">
+      <h2 id="earthquake-title">USGS earthquake map</h2>
+      <form method="dialog"><button class="secondary">Close map</button></form>
+    </header>
+    <div class="report-controls">
+      <form id="earthquake-filters" class="map-filters">
+        <label>Time window<select id="earthquake-window">
+          <option value="day">Past 24 hours</option><option value="week">Past seven days</option>
+        </select></label>
+        <label>Region<select id="earthquake-region">
+          <option value="world">Worldwide</option><option value="americas">Americas</option>
+          <option value="europe-africa">Europe and Africa</option><option value="asia-pacific">Asia and Pacific</option>
+        </select></label>
+        <label>Minimum magnitude<select id="earthquake-min">
+          <option value="2.5">2.5</option><option value="4">4.0</option><option value="5">5.0</option>
+        </select></label>
+        <button class="primary" type="submit">Update map</button>
+      </form>
+      <p id="earthquake-status" role="status"></p>
+      <svg id="earthquake-map" viewBox="0 0 720 360" role="img" aria-label="World map showing earthquake epicenters">
+        <image href="./assets/earth-land.svg" width="720" height="360"></image>
+        <g id="earthquake-markers"></g>
+      </svg>
+      <p class="report-meta">USGS Earthquakes · Made with Natural Earth. Epicenters are source estimates.</p>
+      <div class="case-actions"><button id="export-earthquakes" class="secondary" type="button" disabled>Download GeoJSON</button></div>
+      <div class="earthquake-details">
+        <section><h3>Events</h3><ul id="earthquake-list"></ul></section>
+        <section aria-labelledby="earthquake-detail-title">
+          <h3 id="earthquake-detail-title">Event details</h3><div id="earthquake-detail"></div>
+        </section>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="ofac-dialog" class="case-dialog" aria-labelledby="ofac-title">
+    <header class="report-toolbar">
+      <h2 id="ofac-title">OFAC organization screening</h2>
+      <form method="dialog"><button class="secondary">Close screening</button></form>
+    </header>
+    <div class="report-controls">
+      <p>Check an organization's primary name against an imported OFAC SDN snapshot. Review each candidate's identity using the source.</p>
+      <form id="ofac-form">
+        <label for="ofac-name">Organization name</label>
+        <input id="ofac-name" maxlength="350" required>
+        <details>
+          <summary>Use a specific snapshot</summary>
+          <label for="ofac-snapshot">Snapshot SHA-256</label>
+          <input id="ofac-snapshot" maxlength="64" pattern="[a-f0-9]{64}" spellcheck="false" autocomplete="off">
+        </details>
+        <button class="primary" type="submit">Check name</button>
+      </form>
+      <p id="ofac-status" role="status"></p>
+      <p id="ofac-version" class="report-meta"></p>
+      <ul id="ofac-results"></ul>
+    </div>
+  </dialog>
+  <dialog id="activity-dialog" class="case-dialog" aria-labelledby="activity-title">
+    <header class="report-toolbar">
+      <h2 id="activity-title">Case activity</h2>
+      <form method="dialog"><button class="secondary">Close activity</button></form>
+    </header>
+    <div class="report-controls">
+      <p>Activity is recorded at the workspace level for case creation, evidence saves, and changes to report entries.</p>
+      <p id="activity-status" role="status"></p>
+      <ol id="activity-events"></ol>
+      <button id="activity-older" class="secondary" type="button" hidden>Load older activity</button>
+    </div>
+  </dialog>
+  <dialog id="screening-review-dialog" class="case-dialog" aria-labelledby="screening-review-title">
+    <header class="report-toolbar">
+      <h2 id="screening-review-title">Review organization identity</h2>
+      <form method="dialog"><button class="secondary">Close review</button></form>
+    </header>
+    <div class="report-controls">
+      <p id="screening-review-record"></p>
+      <a id="screening-review-source" target="_blank" rel="noopener noreferrer">Open OFAC Sanctions List Service</a>
+      <p>Use the original OFAC entry and independent evidence to review the organization's identity. Record the basis for your conclusion.</p>
+      <p id="screening-review-status" role="status"></p>
+      <form id="screening-review-form" hidden>
+        <label for="screening-decision">Identity review</label>
+        <select id="screening-decision" required>
+          <option value="">Choose a decision</option>
+          <option value="same_organization">Same organization</option>
+          <option value="different_organization">Different organization</option>
+          <option value="inconclusive">Inconclusive</option>
+        </select>
+        <label for="screening-rationale">Rationale and references</label>
+        <textarea id="screening-rationale" rows="4" maxlength="2000" required></textarea>
+        <button class="primary" type="submit">Save identity review</button>
+      </form>
+    </div>
+  </dialog>
+  <dialog id="investigation-dialog" class="case-dialog" aria-labelledby="investigation-title">
+    <header class="report-toolbar">
+      <h2 id="investigation-title">Saved investigations</h2>
+      <form method="dialog"><button class="secondary">Close investigations</button></form>
+    </header>
+    <div class="report-controls">
+      <p id="investigation-status" role="status"></p>
+      <div id="investigation-controls" hidden>
+        <label for="investigation-select">Saved search</label>
+        <select id="investigation-select"></select>
+        <div class="case-actions">
+          <button id="investigation-run-now" class="primary" type="button">Run now</button>
+          <button id="investigation-refresh" class="secondary" type="button">Refresh history</button>
+        </div>
+        <form id="investigation-schedule">
+          <label for="investigation-frequency">Run schedule</label>
+          <select id="investigation-frequency">
+            <option value="">Manual only</option>
+            <option value="60">Hourly</option>
+            <option value="360">Every 6 hours</option>
+            <option value="1440">Daily</option>
+            <option value="10080">Weekly</option>
+          </select>
+          <button type="submit" class="secondary">Save schedule</button>
+          <p id="investigation-next"></p>
+        </form>
+        <div class="investigation-layout">
+          <section aria-labelledby="investigation-runs-title">
+            <h3 id="investigation-runs-title">Run history</h3>
+            <p id="investigation-pending" class="report-meta"></p>
+            <ul id="investigation-runs"></ul>
+            <button id="investigation-older" type="button" class="secondary" hidden>Load older runs</button>
+          </section>
+          <section id="investigation-run-detail" aria-label="Selected run"></section>
+        </div>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
